@@ -9,12 +9,15 @@
 (def source-type #".*\.java")
 
 (defn ts-println [& args]
-  (println (.toString (java.time.LocalDateTime/now)) args))
+  (let [timestamp (java.util.Date.)
+        message (string/join " " args)]
+    (println (str (.toInstant timestamp)) message)
+    (storage/addUpdate! timestamp message)))
 
 (defn maybe-clear-db [args]
   (when (some #{"CLEAR"} (map string/upper-case args))
-      (ts-println "Clearing database...")
-      (storage/clear-db!)))
+    (storage/clear-db!)
+    (ts-println "Database cleared.")))
 
 (defn maybe-read-files [args]
   (when-not (some #{"NOREAD"} (map string/upper-case args))

@@ -9,6 +9,7 @@
 (def partition-size 100)
 (def hostname (or (System/getenv "DBHOST") DEFAULT-DBHOST))
 (def collnames ["files"  "chunks" "candidates" "clones"])
+(def status-collection "statusUpdates")
 
 (defn print-statistics []
   (let [conn (mg/connect {:host hostname})        
@@ -19,7 +20,7 @@
 (defn clear-db! []
   (let [conn (mg/connect {:host hostname})        
         db (mg/get-db conn dbname)]
-    (doseq [coll collnames]
+    (doseq [coll (conj collnames status-collection)]
       (mc/drop db coll))))
 
 (defn count-items [collname]
@@ -99,6 +100,11 @@
 
 (defn get-dbconnection []
   (mg/connect {:host hostname}))
+
+(defn addUpdate! [timestamp message]
+  (with-open [conn (get-dbconnection)]
+    (mc/insert (mg/get-db conn dbname) status-collection
+               {:timestamp timestamp :message message})))
 
 (defn get-one-candidate [conn]
   (let [db (mg/get-db conn dbname)
