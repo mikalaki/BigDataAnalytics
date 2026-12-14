@@ -1,10 +1,14 @@
 # Docker Compose for All-At-Once Code Clone Detection
 
 version: "3.8"
+
 services:
   clone-detector:
     image: cljdetector
-    command: clear 
+    depends_on:
+      monitor-tool:
+        condition: service_healthy
+    command: clear
     ports:
       - 8080:3000
     volumes:
@@ -17,6 +21,20 @@ services:
       SOURCEDIR: "/QualitasCorpus"
       CHUNKSIZE: 20
 
+  monitor-tool:
+    container_name: MonitorTool
+    build: ./Containers/MonitorTool
+    depends_on: [dbstorage]
+    environment:
+      SAMPLE_SECONDS: ${SAMPLE_SECONDS:-10}
+    volumes:
+      - ./results/assignment-3/${RUN_ID:-manual}:/results
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 1s
+      timeout: 2s
+      retries: 60
+
   dbstorage:
     image: mongo
     restart: always
@@ -28,10 +46,9 @@ services:
     volumes:
       - dbstorage:/data/db
       - dbconfig:/data/configdb
-    
+
 volumes:
   dbstorage:
   dbconfig:
   qc-volume:
     external: true
-    
